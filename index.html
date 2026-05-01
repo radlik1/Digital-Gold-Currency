@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Idle Clicker Dark</title>
+<style>
+body {
+  margin:0;
+  font-family: -apple-system, sans-serif;
+  background:#0f0f14;
+  color:white;
+  overflow:hidden;
+}
+
+/* snow background */
+.snow {
+  position:fixed;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  filter:blur(2px);
+}
+.snow span {
+  position:absolute;
+  width:4px;
+  height:4px;
+  background:white;
+  opacity:0.5;
+  animation:fall linear infinite;
+}
+@keyframes fall {
+  to { transform:translateY(100vh); }
+}
+
+.app {
+  max-width:420px;
+  margin:auto;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+
+.header { display:flex; justify-content:space-between; padding:15px; }
+.score { text-align:center; font-size:40px; }
+
+.face {
+  width:180px; height:180px;
+  border-radius:50%;
+  background:#ffd54f;
+  margin:20px auto;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  cursor:pointer;
+  transition:0.1s;
+  position:relative;
+}
+.eye {
+  width:20px; height:20px;
+  background:black;
+  border-radius:50%;
+  margin:10px;
+}
+.face.closed .eye {
+  height:4px;
+}
+
+.progress { height:10px; background:#333; margin:10px; border-radius:10px; overflow:hidden; }
+.bar { height:100%; background:#ffeb3b; }
+
+.section { padding:15px; display:none; }
+.section.active { display:block; }
+
+.card {
+  background:#1e1e2a;
+  padding:12px;
+  border-radius:12px;
+  margin-bottom:10px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.nav {
+  display:flex;
+  position:sticky;
+  bottom:0;
+  background:#111;
+}
+.nav div {
+  flex:1;
+  padding:15px;
+  text-align:center;
+  background:#222;
+}
+.nav .active { background:#4caf50; }
+
+.levelUp {
+  position:absolute;
+  top:40%; left:50%;
+  transform:translate(-50%,-50%);
+  font-size:24px;
+  color:yellow;
+  animation:blink 0.5s alternate 6;
+}
+@keyframes blink { from{opacity:1;} to{opacity:0;} }
+
+</style>
+</head>
+<body>
+
+<div class="snow" id="snow"></div>
+
+<div class="app">
+
+<div>
+  <div class="header">
+    <div id="energy"></div>
+    <div id="scoreTop"></div>
+  </div>
+
+  <div id="home" class="section active">
+    <div class="score" id="score"></div>
+
+    <div class="face" id="face" onclick="clickCoin()">
+      <div class="eye"></div>
+      <div class="eye"></div>
+    </div>
+
+    <div class="progress"><div class="bar" id="progress"></div></div>
+    <div style="text-align:center">LVL <span id="level"></span></div>
+  </div>
+
+  <div id="shop" class="section">
+    <div class="card">
+      <div>+1 клик</div>
+      <button onclick="upgradeClick()" id="clickCost"></button>
+    </div>
+    <div class="card">
+      <div>+1/сек</div>
+      <button onclick="upgradeAuto()" id="autoCost"></button>
+    </div>
+  </div>
+
+  <div id="stars" class="section">
+    <div class="card"><div>Энергия</div><button onclick="buyEnergy()">10⭐</button></div>
+    <div class="card"><div>+1000/сек</div><button onclick="buyBoost()">50⭐</button></div>
+    <div class="card"><div>+1,000,000</div><button onclick="buyCoins()">25⭐</button></div>
+  </div>
+
+  <div id="achievements" class="section"></div>
+</div>
+
+<div class="nav">
+  <div onclick="tab('home',this)" class="active"></div>
+  <div onclick="tab('shop',this)"></div>
+  <div onclick="tab('stars',this)"></div>
+  <div onclick="tab('achievements',this)"></div>
+</div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('save')) || {
+ score:0, perClick:1, perSec:0,
+ level:1, exp:0,
+ energy:100, maxEnergy:100,
+ clickCost:50, autoCost:100
+};
+
+function save(){ localStorage.setItem('save', JSON.stringify(data)); }
+
+function update(){
+ score.innerText = data.score;
+ scoreTop.innerText = data.score;
+ level.innerText = data.level;
+ energy.innerText = data.energy+'/'+data.maxEnergy;
+ clickCost.innerText = data.clickCost;
+ autoCost.innerText = data.autoCost;
+ progress.style.width = (data.exp/(data.level*100))*100+'%';
+}
+
+function clickCoin(){
+ if(data.energy<=0) return;
+ face.classList.add('closed');
+ setTimeout(()=>face.classList.remove('closed'),100);
+
+ data.score += data.perClick;
+ data.exp += data.perClick;
+ data.energy--;
+
+ if(data.exp>=data.level*100){
+   data.exp=0;
+   data.level++;
+   levelUpEffect();
+ }
+ update(); save();
+}
+
+function levelUpEffect(){
+ let el=document.createElement('div');
+ el.className='levelUp';
+ el.innerText='LEVEL UP';
+ document.body.appendChild(el);
+ setTimeout(()=>el.remove(),1500);
+}
+
+function upgradeClick(){ if(data.score>=data.clickCost){ data.score-=data.clickCost; data.perClick++; data.clickCost*=1.5; update(); save();}}
+function upgradeAuto(){ if(data.score>=data.autoCost){ data.score-=data.autoCost; data.perSec++; data.autoCost*=1.7; update(); save();}}
+
+function buyEnergy(){ data.energy=data.maxEnergy; update(); save(); }
+function buyBoost(){ data.perSec+=1000; update(); save(); }
+function buyCoins(){ data.score+=1000000; update(); save(); }
+
+function tab(id,el){
+ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.nav div').forEach(n=>n.classList.remove('active'));
+ el.classList.add('active');
+}
+
+setInterval(()=>{
+ data.score+=data.perSec;
+ data.energy=Math.min(data.maxEnergy,data.energy+1);
+ update(); save();
+},1000);
+
+// generate snow
+for(let i=0;i<50;i++){
+ let s=document.createElement('span');
+ s.style.left=Math.random()*100+'%';
+ s.style.animationDuration=(2+Math.random()*3)+'s';
+ document.getElementById('snow').appendChild(s);
+}
+
+update();
+</script>
+
+</body>
+</html>
